@@ -139,11 +139,11 @@
     .files-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .files-label { font-size: 0.76rem; color: var(--subtle); margin-right: 2px; }
     .chip {
-      font-size: 0.74rem; font-family: Consolas, monospace; padding: 2px 7px;
+      font-size: 0.78rem; font-weight: 500; padding: 3px 9px;
       border-radius: 5px; background: #f4f4f5; border: 1px solid var(--border); color: var(--text);
       text-decoration: none;
     }
-    a.chip:hover { border-color: #71717a; background: #e4e4e7; }
+    button.chip:hover { border-color: #71717a; background: #e4e4e7; }
     .chip.missing { background: var(--warn-bg); color: var(--warn-text); border-color: #fde68a; }
     .chip.none { color: var(--subtle); background: transparent; }
 
@@ -299,11 +299,16 @@
         }
 
         const readyFiles = s.yuklenecekGorseller.filter(f => !f.includes('eksik'));
-        const filesHtml = s.yuklenecekGorseller.length === 0
-          ? `<span class="chip none">Görsel yükleme</span>`
-          : s.yuklenecekGorseller.map(f => {
-              if (f.includes('eksik')) return `<span class="chip missing">${f}</span>`;
-              return `<a class="chip" href="01_Karakterler/${f}" download="${f}" title="Tıkla ve indir">${f}</a>`;
+        const playersHtml = s.oyuncular.length === 0
+          ? `<span class="chip none">Görsel yok</span>`
+          : s.oyuncular.map(pid => {
+              const charObj = data.karakterler.find(k => k.id === pid);
+              const label = charObj ? charObj.ad : pid;
+              const charFiles = [];
+              if (charObj?.gorsel) charFiles.push(charObj.gorsel);
+              if (charObj?.yuzGorsel) charFiles.push(charObj.yuzGorsel);
+              if (charFiles.length === 0) return `<span class="chip missing">${label}</span>`;
+              return `<button type="button" class="chip" data-char-files='${JSON.stringify(charFiles)}' title="${label} görsellerini indir">${label}</button>`;
             }).join('');
 
         const hasDialogue = s.diyalog && !s.diyalog.startsWith('—');
@@ -329,11 +334,11 @@
 
             <div class="step-footer">
               <div class="files-wrap">
-                <span class="files-label">AI'a Yükle:</span>
-                ${filesHtml}
+                <span class="files-label">Oynayanlar:</span>
+                ${playersHtml}
               </div>
               <div class="actions">
-                ${readyFiles.length ? `<button class="btn-dl">Görselleri İndir (${readyFiles.length})</button>` : ''}
+                ${readyFiles.length ? `<button class="btn-dl">Görselleri İndir</button>` : ''}
                 <button class="btn-detail">Detay</button>
                 <button class="btn-copy">Promptu Kopyala</button>
               </div>
@@ -348,6 +353,14 @@
         `;
 
         card.querySelector('pre').textContent = s.prompt;
+
+        card.querySelectorAll('button.chip').forEach(ch => {
+          ch.style.cursor = 'pointer';
+          ch.addEventListener('click', () => {
+            const paths = JSON.parse(ch.dataset.charFiles);
+            downloadBatch(paths.map(p => ({ path: p, name: p.split('/').pop() })));
+          });
+        });
 
         const dlBtn = card.querySelector('.btn-dl');
         if (dlBtn) {
