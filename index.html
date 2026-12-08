@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Düdükler — Sıralı Üretim Listesi</title>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --card: #ffffff;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #52525b;
+      --subtle: #71717a;
+      --accent: #18181b;
+      --done-bg: #fafafa;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 20px 80px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 880px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .progress-pill {
+      font-size: 0.85rem; font-weight: 600; color: var(--text);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px;
+    }
+
+    /* Top Tools */
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 20px;
+    }
+    .filters, .tool-right { display: flex; flex-wrap: wrap; gap: 6px; }
+    .f-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 7px; font-size: 0.82rem; cursor: pointer;
+    }
+    .f-btn:hover { color: var(--text); border-color: #a1a1aa; }
+    .f-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600; }
+
+    /* Cast Drawer */
+    .cast-drawer {
+      display: none; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin-bottom: 20px;
+    }
+    .cast-drawer.open { display: block; }
+    .cast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 10px; }
+    .cast-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px;
+      border: 1px solid var(--border); border-radius: 8px; background: #fafafa;
+    }
+    .cast-img {
+      width: 46px; height: 46px; border-radius: 6px; object-fit: cover; object-position: left top;
+      background: #e4e4e7; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; color: var(--subtle);
+    }
+    .cast-name { font-size: 0.88rem; font-weight: 600; }
+    .cast-sub { font-size: 0.74rem; color: var(--subtle); margin-bottom: 4px; }
+    .dl-links { display: flex; gap: 5px; flex-wrap: wrap; }
+    .dl-mini {
+      font-size: 0.72rem; text-decoration: none; color: var(--text);
+      background: #ffffff; border: 1px solid var(--border); padding: 2px 7px; border-radius: 5px;
+    }
+    .dl-mini:hover { border-color: #71717a; background: #f4f4f5; }
+
+    /* Step List */
+    .step-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .act-divider {
+      font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--subtle); margin-top: 14px; margin-bottom: 2px; padding-left: 4px;
+    }
+
+    .step-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px; display: flex; gap: 16px; align-items: flex-start;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .step-card.is-done {
+      background: var(--done-bg);
+      opacity: 0.58;
+    }
+    .step-card.is-done .step-title,
+    .step-card.is-done .step-story {
+      text-decoration: line-through;
+    }
+
+    .step-num {
+      width: 34px; height: 34px; border-radius: 8px; background: #f4f4f5; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.88rem; color: var(--text); flex-shrink: 0;
+    }
+
+    .step-body { flex: 1; min-width: 0; }
+
+    .step-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .step-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .step-title { font-size: 1rem; font-weight: 600; color: var(--text); }
+    .step-meta { font-size: 0.78rem; color: var(--subtle); font-family: Consolas, monospace; }
+
+    .done-toggle {
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      font-size: 0.82rem; font-weight: 500; color: var(--muted); user-select: none;
+      padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: #ffffff;
+    }
+    .done-toggle:hover { border-color: #a1a1aa; color: var(--text); }
+    .done-toggle input { width: 15px; height: 15px; cursor: pointer; accent-color: #18181b; }
+
+    .step-story { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+    .step-dialogue {
+      font-size: 0.86rem; color: var(--text); background: #f9f9fb;
+      border-left: 2px solid #d4d4d8; padding: 6px 10px; margin-bottom: 10px;
+    }
+
+    .step-footer {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .files-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .files-label { font-size: 0.76rem; color: var(--subtle); margin-right: 2px; }
+    .chip {
+      font-size: 0.74rem; font-family: Consolas, monospace; padding: 2px 7px;
+      border-radius: 5px; background: #f4f4f5; border: 1px solid var(--border); color: var(--text);
+      text-decoration: none;
+    }
+    a.chip:hover { border-color: #71717a; background: #e4e4e7; }
+    .chip.missing { background: var(--warn-bg); color: var(--warn-text); border-color: #fde68a; }
+    .chip.none { color: var(--subtle); background: transparent; }
+
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-copy {
+      background: var(--accent); color: #ffffff; border: none;
+      padding: 7px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-copy:hover { opacity: 0.88; }
+    .btn-copy.copied { background: #16a34a; }
+    .btn-dl, .btn-detail {
+      background: #ffffff; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 7px; font-size: 0.8rem; cursor: pointer;
+    }
+    .btn-detail { color: var(--muted); }
+    .btn-dl:hover, .btn-detail:hover { color: var(--text); border-color: #a1a1aa; background: #fafafa; }
+
+    .detail-box {
+      display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .detail-box.open { display: block; }
+    .detail-box pre {
+      margin-top: 8px; background: #f4f4f5; padding: 10px; border-radius: 6px;
+      font-family: Consolas, monospace; font-size: 0.74rem; color: var(--text);
+      white-space: pre-wrap; max-height: 180px; overflow-y: auto;
+    }
+
+    @media (max-width: 600px) {
+      .step-card { flex-direction: column; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 id="proj-title">Düdükler</h1>
+        <p class="subtitle">Yukarıdan aşağıya sırayla üret. Yaptıklarını işaretle.</p>
+      </div>
+      <div class="progress-pill" id="progress-pill">0 / 19 Yapıldı</div>
+    </header>
+
+    <div class="toolbar">
+      <div class="filters" id="filters">
+        <button class="f-btn active" data-filter="all">Tümü (Sıralı)</button>
+        <button class="f-btn" data-filter="ready">Hemen Üretilebilir</button>
+        <button class="f-btn" data-filter="todo">Sadece Yapılmayanlar</button>
+      </div>
+      <div class="tool-right">
+        <button class="f-btn" id="btn-dl-all">Tüm Görselleri İndir</button>
+        <button class="f-btn" id="btn-cast">Kadro & Görseller</button>
+      </div>
+    </div>
+
+    <div class="cast-drawer" id="cast-drawer">
+      <div class="cast-grid" id="cast-grid"></div>
+    </div>
+
+    <div class="step-list" id="step-list"></div>
+  </div>
+
+  <script src="proje_verisi.js"></script>
+  <script>
+    const data = window.PROJE_DATA;
+    const doneMap = JSON.parse(localStorage.getItem('altin_mesaisi_done') || '{}');
+    let activeFilter = 'all';
+
+    document.getElementById('proj-title').textContent = `${data.projeAdi} — Üretim Sırası`;
+
+    function triggerDownload(path, filename) {
+      const a = document.createElement('a');
+      a.href = path;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function downloadBatch(files) {
+      files.forEach((item, i) => {
+        setTimeout(() => triggerDownload(item.path, item.name), i * 180);
+      });
+    }
+
+    // Download ALL existing body & face images
+    document.getElementById('btn-dl-all').addEventListener('click', e => {
+      const allFiles = [];
+      data.karakterler.forEach(k => {
+        if (k.gorsel) allFiles.push({ path: k.gorsel, name: k.gorsel.split('/').pop() });
+        if (k.yuzGorsel) allFiles.push({ path: k.yuzGorsel, name: k.yuzGorsel.split('/').pop() });
+      });
+      if (allFiles.length === 0) return;
+      downloadBatch(allFiles);
+      const btn = e.target;
+      const old = btn.textContent;
+      btn.textContent = `${allFiles.length} Görsel İndiriliyor...`;
+      setTimeout(() => { btn.textContent = old; }, 2200);
+    });
+
+    // Cast drawer
+    const castGrid = document.getElementById('cast-grid');
+    data.karakterler.forEach(k => {
+      const pic = k.gorsel
+        ? `<img class="cast-img" src="${k.gorsel}" alt="${k.ad}" />`
+        : `<div class="cast-img">Yok</div>`;
+      const links = [];
+      if (k.gorsel) links.push(`<a class="dl-mini" href="${k.gorsel}" download="${k.gorsel.split('/').pop()}">Vücut İndir</a>`);
+      if (k.yuzGorsel) links.push(`<a class="dl-mini" href="${k.yuzGorsel}" download="${k.yuzGorsel.split('/').pop()}">Yüz İndir</a>`);
+      castGrid.innerHTML += `
+        <div class="cast-item">
+          ${pic}
+          <div>
+            <div class="cast-name">${k.ad}</div>
+            <div class="cast-sub">${k.durum}</div>
+            ${links.length ? `<div class="dl-links">${links.join('')}</div>` : ''}
+          </div>
+        </div>
+      `;
+    });
+
+    document.getElementById('btn-cast').addEventListener('click', e => {
+      e.target.classList.toggle('active');
+      document.getElementById('cast-drawer').classList.toggle('open');
+    });
+
+    function updateProgress() {
+      const total = data.sahneler.length;
+      const done = data.sahneler.filter(s => !!doneMap[s.id]).length;
+      const mins = Math.floor(data.toplamSureSn / 60);
+      const secs = data.toplamSureSn % 60;
+      document.getElementById('progress-pill').textContent = `${done} / ${total} Yapıldı · Toplam ${mins}d ${secs}s`;
+    }
+
+    function renderList() {
+      const list = document.getElementById('step-list');
+      list.innerHTML = '';
+      let lastAct = '';
+
+      data.sahneler.forEach((s, index) => {
+        const isDone = !!doneMap[s.id];
+        const hasMissing = s.yuklenecekGorseller.some(f => f.includes('eksik'));
+
+        if (activeFilter === 'ready' && hasMissing) return;
+        if (activeFilter === 'todo' && isDone) return;
+
+        if (s.perde !== lastAct) {
+          lastAct = s.perde;
+          const div = document.createElement('div');
+          div.className = 'act-divider';
+          div.textContent = s.perde;
+          list.appendChild(div);
+        }
+
+        const readyFiles = s.yuklenecekGorseller.filter(f => !f.includes('eksik'));
+        const filesHtml = s.yuklenecekGorseller.length === 0
+          ? `<span class="chip none">Görsel yükleme</span>`
+          : s.yuklenecekGorseller.map(f => {
+              if (f.includes('eksik')) return `<span class="chip missing">${f}</span>`;
+              return `<a class="chip" href="01_Karakterler/${f}" download="${f}" title="Tıkla ve indir">${f}</a>`;
+            }).join('');
+
+        const hasDialogue = s.diyalog && !s.diyalog.startsWith('—');
+
+        const card = document.createElement('div');
+        card.className = `step-card ${isDone ? 'is-done' : ''}`;
+        card.innerHTML = `
+          <div class="step-num">${index + 1}</div>
+          <div class="step-body">
+            <div class="step-head">
+              <div class="step-title-wrap">
+                <span class="step-title">${s.baslik}</span>
+                <span class="step-meta">${s.id} · ${s.sure} sn</span>
+              </div>
+              <label class="done-toggle">
+                <input type="checkbox" ${isDone ? 'checked' : ''} />
+                <span>Yapıldı</span>
+              </label>
+            </div>
+
+            <p class="step-story">${s.hikaye}</p>
+            ${hasDialogue ? `<div class="step-dialogue">${s.diyalog}</div>` : ''}
+
+            <div class="step-footer">
+              <div class="files-wrap">
+                <span class="files-label">AI'a Yükle:</span>
+                ${filesHtml}
+              </div>
+              <div class="actions">
+                ${readyFiles.length ? `<button class="btn-dl">Görselleri İndir (${readyFiles.length})</button>` : ''}
+                <button class="btn-detail">Detay</button>
+                <button class="btn-copy">Promptu Kopyala</button>
+              </div>
+            </div>
+
+            <div class="detail-box">
+              <div><strong>Bağlantı:</strong> ${s.baglanti}</div>
+              <div><strong>Kamera Açısı:</strong> ${s.aci}</div>
+              <pre></pre>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('pre').textContent = s.prompt;
+
+        const dlBtn = card.querySelector('.btn-dl');
+        if (dlBtn) {
+          dlBtn.addEventListener('click', () => {
+            downloadBatch(readyFiles.map(f => ({ path: `01_Karakterler/${f}`, name: f })));
+            const old = dlBtn.textContent;
+            dlBtn.textContent = 'İndiriliyor...';
+            setTimeout(() => { dlBtn.textContent = old; }, 1600);
+          });
+        }
+
+        card.querySelector('input[type="checkbox"]').addEventListener('change', e => {
+          doneMap[s.id] = e.target.checked;
+          localStorage.setItem('altin_mesaisi_done', JSON.stringify(doneMap));
+          updateProgress();
+          if (activeFilter === 'todo') {
+            renderList();
+          } else {
+            card.classList.toggle('is-done', e.target.checked);
+          }
+        });
+
+        card.querySelector('.btn-detail').addEventListener('click', () => {
+          card.querySelector('.detail-box').classList.toggle('open');
+        });
+
+        card.querySelector('.btn-copy').addEventListener('click', async e => {
+          const btn = e.target;
+          await navigator.clipboard.writeText(s.prompt);
+          btn.textContent = 'Kopyalandı';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Promptu Kopyala';
+            btn.classList.remove('copied');
+          }, 1600);
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('#filters .f-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filters .f-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderList();
+      });
+    });
+
+    updateProgress();
+    renderList();
+  </script>
+</body>
+</html>
